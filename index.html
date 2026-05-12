@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>EJIGBO WARD DASHBOARD</title>
+    <style>
+        :root {
+            --primary: #1e40af;
+            --secondary: #64748b;
+            --success: #16a34a;
+            --warning: #ca8a04;
+            --danger: #dc2626;
+            --bg: #f1f5f9;
+            --card: #ffffff;
+            --text: #1e293b;
+        }
+
+        * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; outline: none; }
+        
+        body { 
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background: var(--bg); margin: 0; padding-bottom: 80px; color: var(--text);
+            line-height: 1.5;
+        }
+
+        /* Header */
+        header { 
+            background: var(--primary); color: white; padding: 15px; 
+            position: sticky; top: 0; z-index: 100; box-shadow: 0 4px 6px -1px rgba(0,0,0,0.1);
+        }
+        .app-title { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; margin-bottom: 8px; opacity: 0.9; }
+        
+        .ward-selector {
+            width: 100%; padding: 12px; border-radius: 10px; border: 1px solid rgba(255,255,255,0.3);
+            background: rgba(255,255,255,0.1); color: white; font-weight: bold; font-size: 1.1rem;
+            appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='white'%3E%3Cpath stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='Length19 9l-7 7-7-7'%3E%3C/path%3E%3C/svg%3E");
+            background-repeat: no-repeat; background-position: right 10px center; background-size: 15px;
+        }
+
+        /* Tabs */
+        .tab-bar {
+            display: flex; position: fixed; bottom: 0; width: 100%;
+            background: white; border-top: 1px solid #e2e8f0; z-index: 100;
+            padding-bottom: env(safe-area-inset-bottom);
+        }
+        .tab-item {
+            flex: 1; padding: 12px 5px; text-align: center; font-size: 0.7rem;
+            color: var(--secondary); font-weight: 700; cursor: pointer;
+            display: flex; flex-direction: column; align-items: center; gap: 4px;
+        }
+        .tab-item.active { color: var(--primary); }
+        .tab-item svg { width: 24px; height: 24px; }
+
+        /* Main Container */
+        .container { padding: 15px; max-width: 600px; margin: 0 auto; }
+        
+        .view-section { display: none; animation: fadeIn 0.3s ease; }
+        .view-section.active { display: block; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        /* Cards */
+        .card { 
+            background: var(--card); border-radius: 16px; padding: 16px; 
+            margin-bottom: 16px; box-shadow: 0 10px 15px -3px rgba(0,0,0,0.05);
+            border: 1px solid #e2e8f0; position: relative;
+        }
+        .card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+        
+        /* Badges */
+        .badge { 
+            padding: 4px 12px; border-radius: 9999px; font-size: 0.7rem; font-weight: 800; 
+            text-transform: uppercase; color: white;
+        }
+        .strength-Strong { background: var(--success); }
+        .strength-Moderate { background: var(--warning); }
+        .strength-Weak { background: var(--danger); }
+
+        /* Buttons */
+        .btn {
+            display: inline-flex; align-items: center; justify-content: center;
+            padding: 12px 20px; border-radius: 12px; border: none; font-weight: 700;
+            cursor: pointer; width: 100%; font-size: 0.9rem; gap: 8px; transition: all 0.2s;
+        }
+        .btn:active { transform: scale(0.98); opacity: 0.9; }
+        .btn-primary { background: var(--primary); color: white; }
+        .btn-outline { background: transparent; border: 2px solid #e2e8f0; color: var(--secondary); }
+        .btn-danger-light { background: #fee2e2; color: var(--danger); font-size: 0.8rem; padding: 8px; }
+        .btn-sm { padding: 8px 12px; font-size: 0.8rem; width: auto; }
+
+        /* List Items */
+        .street-item { 
+            display: flex; justify-content: space-between; padding: 8px 0;
+            border-bottom: 1px dashed #e2e8f0; font-size: 0.9rem;
+        }
+        .street-item:last-child { border-bottom: none; }
+
+        /* Stats */
+        .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .stat-card { 
+            background: white; padding: 16px; border-radius: 16px; 
+            text-align: center; border-bottom: 4px solid var(--primary);
+            box-shadow: 0 4px 6px -1px rgba(0,0,0,0.05);
+        }
+        .stat-val { font-size: 1.75rem; font-weight: 900; color: var(--primary); display: block; }
+        .stat-label { font-size: 0.7rem; color: var(--secondary); font-weight: 700; text-transform: uppercase; }
+
+        /* Exco List */
+        .exco-row {
+            display: flex; align-items: center; gap: 12px; padding: 12px;
+            background: white; border-radius: 12px; margin-bottom: 8px;
+            border: 1px solid #e2e8f0;
+        }
+        .exco-pos-icon {
+            width: 40px; height: 40px; background: #eff6ff; color: var(--primary);
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            font-weight: bold; flex-shrink: 0;
+        }
+        .exco-info { flex-grow: 1; }
+        .exco-name { font-weight: 700; font-size: 1rem; }
+        .exco-role { font-size: 0.7rem; color: var(--secondary); text-transform: uppercase; }
+
+        /* Backup Area */
+        .backup-section {
+            margin-top: 30px; padding: 20px; border: 2px dashed #cbd5e1; border-radius: 16px;
+            text-align: center; background: #f8fafc;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="app-title">Ejigbo Ward Mobile Dashboard</div>
+    <select id="wardSelect" class="ward-selector" onchange="switchWard(this.value)">
+        <option value="Aigbaka">Aigbaka Ward</option>
+        <option value="Ailegun">Ailegun Ward</option>
+        <option value="Fadu">Fadu Ward</option>
+        <option value="Ifoshi">Ifoshi Ward</option>
+        <option value="Ilamose">Ilamose Ward</option>
+        <option value="Oke-Afa">Oke-Afa Ward</option>
+    </select>
+</header>
+
+<div class="container">
+    <!-- UNITS VIEW -->
+    <div id="unitsView" class="view-section active">
+        <button class="btn btn-primary" style="margin-bottom: 20px;" onclick="showUnitModal()">
+            <svg style="width:20px;height:20px" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"></path></svg>
+            Add New Polling Unit
+        </button>
+        <div id="unitList"></div>
+    </div>
+
+    <!-- EXCOS VIEW -->
+    <div id="excosView" class="view-section">
+        <div id="excoList"></div>
+    </div>
+
+    <!-- STATS VIEW -->
+    <div id="statsView" class="view-section">
+        <div class="stat-grid" id="statsGrid"></div>
+        
+        <div class="backup-section">
+            <h4 style="margin-top:0">Data Management</h4>
+            <p style="font-size: 0.8rem; color: #64748b;">Download a backup file to move data to another phone or save it externally.</p>
+            <div style="display:flex; gap:10px;">
+                <button class="btn btn-outline" style="font-size:0.8rem;" onclick="exportData()">Export Backup</button>
+                <button class="btn btn-outline" style="font-size:0.8rem;" onclick="importData()">Import Backup</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- WARD STREETS VIEW -->
+<div id="wardStreetView" class="view-section">
+
+    <button class="btn btn-primary" style="margin-bottom:15px;" onclick="addWardStreet()">
+        Add Street
+    </button>
+
+    <div id="wardStreetList"></div>
+
+</div>
+
+<nav class="tab-bar">
+    <div class="tab-item active" onclick="showSection('unitsView', this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
+        UNITS
+    </div>
+    <div class="tab-item" onclick="showSection('excosView', this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+        EXCOS
+    </div>
+    <div class="tab-item" onclick="showSection('statsView', this)">
+        <svg fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+        STATS
+    </div>
+</nav>
+
+<script>
+    let currentWard = "Aigbaka";
+    let db = JSON.parse(localStorage.getItem('ejigbo_ward_data')) || {};
+
+    const WARD_LIST = ["Aigbaka", "Ailegun", "Fadu", "Ifoshi", "Ilamose", "Oke-Afa"];
+    const EXCO_POSITIONS = ["Councillor", "Ward Chairman", "Vice Chairman", "Secretary", "Asst. Secretary", "Treasurer", "Financial Secretary", "Organizing Secretary", "Publicity Secretary", "Welfare Officer", "Youth Leader", "Women Leader", "Legal Adviser", "Auditor", "Ex-Officio I", "Ex-Officio II", "Ex-Officio III", "Provost", "Asst. Organizing Sec", "Asst. Publicity Sec", "Asst. Women Leader", "Asst. Youth Leader", "Asst. Welfare", "Asst. Financial Sec", "Asst. Auditor", "Asst. Legal", "Leader Special Needs"];
+
+    function initDB() {
+
+    const AIGBAKA_EXCOS = [
+        { pos: "Chairman", name: "MR ADETUTU SAHEED", phone: "08089811373" },
+        { pos: "Vice Chairman", name: "MR TAJUDEEN BAKARE", phone: "08020756768" },
+        { pos: "Secretary", name: "MR ADENEKAN TAIWO", phone: "08063521555" },
+        { pos: "Asst. Secretary", name: "MRS ABIMBOLA AWOYINKA", phone: "09168636556" },
+        { pos: "Organizing Secretary", name: "MR IDOWU IBRAHIM", phone: "08035202311" },
+        { pos: "Asst. Organizing Secretary", name: "MRS TAIWO ADEBOWALE", phone: "07016481443" },
+        { pos: "Welfare Officer", name: "PASTOR MATHEW OJO", phone: "07066360777" },
+        { pos: "Asst. Welfare", name: "MR FATAI OLANIYAN", phone: "07035147200" },
+        { pos: "Youth Leader", name: "MR AGBABIAKA QUADRI", phone: "07086477123" },
+        { pos: "Asst. Youth Leader", name: "MR HAMMED HASSAN", phone: "09060798351" },
+        { pos: "Women Leader", name: "MRS BISOLA AZEEZ", phone: "08107376256" },
+        { pos: "Asst. Women Leader", name: "MRS VIVIAN OBI", phone: "08068606720" },
+        { pos: "Auditor", name: "AMB. PRINCE UKWA", phone: "08130407001" },
+        { pos: "Asst. Auditor", name: "MRS RASHEEDAT BADMUS", phone: "07014276175" },
+        { pos: "Publicity Secretary", name: "MR GANIYU ABDUSALAM", phone: "08139155500" },
+        { pos: "Asst. Publicity Sec", name: "MRS TEMILADE GAMBARI", phone: "08060293149" },
+        { pos: "Legal Adviser", name: "MRS AKINYEMI ABIDEMI", phone: "08130027981" },
+        { pos: "Asst. Legal", name: "MR OMODU PHILLIPS", phone: "08055555571" },
+        { pos: "Treasurer", name: "MRS MOHAMMED SHAKIRAH", phone: "08066068546" },
+        { pos: "Financial Secretary", name: "MRS TIM PAUL", phone: "08108021338" },
+        { pos: "Asst. Financial Sec", name: "MR BABATUNDE MAYOWA", phone: "08141501841" },
+        { pos: "Ex-Officio I", name: "MR OLAWALE TAJUDEEN", phone: "07065242263" },
+        { pos: "Ex-Officio II", name: "MR MUYIDEEN AKINSANMI AKINYEMI", phone: "08029899897" },
+        { pos: "Ex-Officio III", name: "MR MICHAEL ADEPEGBA", phone: "08037704205" },
+        { pos: "Ex-Officio IV", name: "MRS TAIWO TAIWO", phone: "09165253665" },
+        { pos: "Leader Special Needs", name: "MRS BADRUDEEN AFUSAT", phone: "09048790960" }
+    ];
+
+    WARD_LIST.forEach(w => {
+
+        if (!db[w]) {
+           db[w] = { 
+    units: [], 
+    excos: [],
+    wardStreets: []
+};
+
+            // ONLY Aigbaka gets preloaded data
+            if (w === "Aigbaka") {
+const AIGBAKA_UNITS = [
+{ num:"025", code:"Junction of Ademola Oduse / Segun Awolowo Street 1" },
+{ num:"026", code:"Junction of Ademola Oduse / Segun Awolowo 2" },
+{ num:"027", code:"Junction of Cyril Nkoku/Afolabi Sarumi Street" },
+{ num:"029", code:"Junction of Olayinka Omiyale /Adekunle Street" },
+{ num:"072", code:"Junction of Lafenwa Coker road" },
+{ num:"030", code:"Junction of Olusesi/Joseph Street" },
+{ num:"031", code:"at 15 Olusesi Street" },
+{ num:"053", code:"Junction of Alaba Tajudeen Olusoga street" },
+{ num:"055", code:"Olorunsogo Street" },
+{ num:"056", code:"15 Olorunsogo Street" },
+{ num:"057", code:"5 Balogun /Igunde Street" },
+{ num:"058", code:"9 Balogun Igunde street" },
+{ num:"059", code:"Junction of Fayemi/Olu Olamilekan" },
+{ num:"060", code:"Both at Fayemi/Olu Olamilekan" },
+{ num:"061", code:"Junction of Idimu and Judril Olabisi Street" },
+{ num:"062", code:"Junction off Idimu road (by Dorcas b/stop)" },
+{ num:"063", code:"Junction of Caroline Odu/Ademiran Ajiboye" },
+{ num:"064", code:"Junction of Ademiran Street Ajiboye/ Ifelodun Street 1" },
+{ num:"065", code:"Junction of Ademiran street/Ajiboye Ifelodun" },
+{ num:"066", code:"Junction Olutimilehin Oduwaye" },
+{ num:"067", code:"Junction of Egbaful/Ogungbesan Street" },
+{ num:"068", code:"Junction of Agbede/Morinatu Street" },
+{ num:"070", code:"Junction of Adunni Adebesin Apena Street" },
+{ num:"071", code:"30 Mosalasi Street" },
+{ num:"112", code:"8, Toyin Davids Street" },
+{ num:"113", code:"1b Olanrewaju Street" },
+{ num:"114", code:"1 Aya Oye Street" },
+{ num:"115", code:"No 2 Adewunmi Street" },
+{ num:"118", code:"1 Abuna Street" },
+{ num:"119", code:"16 Oboye Street" },
+{ num:"120", code:"56 Oboye Street" },
+{ num:"150", code:"1 Owuromi Street" },
+{ num:"155", code:"49 Aigbedion Street" },
+{ num:"157", code:"40 Digiu Aina Efon Street" },
+{ num:"158", code:"22, Afolabi Street" },
+{ num:"159", code:"8 Araranmi Street" },
+{ num:"160", code:"14 Taiwo Street" },
+{ num:"161", code:"19 Sunmonu Animashaun Street" },
+{ num:"162", code:"10 Ganiu Street" },
+{ num:"163", code:"47 Idimu Street" },
+{ num:"164", code:"2 Ilufunmi Street" },
+{ num:"165", code:"1 Durodola Street" },
+{ num:"166", code:"26 Madam Oke sola Street" },
+{ num:"167", code:"Junction of Sule Isawande street" },
+{ num:"168", code:"Junction of Fayemi /Aminat Close" },
+{ num:"169", code:"43 Caroline Street" },
+{ num:"170", code:"Junction of Jenifer/ Adeniran Ajiboye" },
+{ num:"171", code:"42 Ifelodun Street" },
+{ num:"172", code:"22 Tajudeen Olusoga Street" },
+{ num:"173", code:"4 Adewola Almoroof street" },
+{ num:"174", code:"35 Agbede street" },
+{ num:"175", code:"14 Morinatu street" },
+{ num:"177", code:"No 1 Ago Tapa Compound" },
+{ num:"178", code:"Aragamrnago Compound" }
+];
+
+AIGBAKA_UNITS.forEach(unit => {
+    db[w].units.push({
+        name: unit.code,
+        num: unit.num,
+        code: unit.code,
+        leader: "",
+        phone: "",
+        streets: []
+    });
+});
+
+                AIGBAKA_EXCOS.forEach(exco => {
+                    db[w].excos.push({
+                        pos: exco.pos,
+                        name: exco.name,
+                        phone: exco.phone
+                    });
+                });
+
+            } else {
+
+                // Other wards stay empty
+                EXCO_POSITIONS.forEach(pos => {
+                    db[w].excos.push({
+                        pos,
+                        name: "",
+                        phone: ""
+                    });
+                });
+            }
+        }
+    });
+
+    save();
+}
+
+    function save() {
+        localStorage.setItem('ejigbo_ward_data', JSON.stringify(db));
+        render();
+    }
+
+    function showSection(id, el) {
+        document.querySelectorAll('.view-section').forEach(s => s.classList.remove('active'));
+        document.querySelectorAll('.tab-item').forEach(t => t.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        el.classList.add('active');
+        window.scrollTo(0,0);
+        render();
+    }
+
+    function switchWard(val) {
+        currentWard = val;
+        render();
+    }
+
+    function showUnitModal(idx = null) {
+        const u = idx !== null ? db[currentWard].units[idx] : { name:"", num:"", code:"", leader:"", phone:"", streets:[] };
+        const name = prompt("Polling Unit Name:", u.name);
+        if (name === null) return;
+        const num = prompt("Unit Number:", u.num);
+        const code = prompt("INEC Code:", u.code);
+        const leader = prompt("Unit Leader Name:", u.leader);
+        const phone = prompt("Leader Phone Number:", u.phone);
+
+        const data = { ...u, name, num, code, leader, phone };
+        if (idx !== null) db[currentWard].units[idx] = data;
+        else db[currentWard].units.push(data);
+        save();
+    }
+
+   function addStreet(uIdx) {
+
+    const street = prompt("Street Name:");
+
+    if (!street) return;
+
+    const voters =
+        parseInt(prompt("Number of Voters:", "0")) || 0;
+
+    db[currentWard].units[uIdx].streets.push({
+        street,
+        voters
+    });
+
+    save();
+
+    // AUTO REFRESH STREET PAGE
+    renderWardStreets();
+}
+
+    function deleteUnit(uIdx) {
+        if(confirm("Are you sure you want to delete this Polling Unit?")) {
+            db[currentWard].units.splice(uIdx, 1);
+            save();
+        }
+    }
+
+    function editExco(eIdx) {
+        const exco = db[currentWard].excos[eIdx];
+        const name = prompt(`Edit Name for ${exco.pos}:`, exco.name);
+        const phone = prompt(`Edit Phone for ${exco.pos}:`, exco.phone);
+        db[currentWard].excos[eIdx] = { ...exco, name, phone };
+        save();
+    }
+
+function calculateStreetVoters(streetName) {
+
+    let total = 0;
+
+    db[currentWard].units.forEach(unit => {
+
+        unit.streets.forEach(st => {
+
+            if (
+                st.street.trim().toLowerCase() ===
+                streetName.trim().toLowerCase()
+            ) {
+
+                total += Number(st.voters || 0);
+
+            }
+
+        });
+
+    });
+
+    return total;
+}
+function openWardStreets() {
+
+    document.querySelectorAll('.view-section')
+        .forEach(v => v.classList.remove('active'));
+
+    document.getElementById('wardStreetView')
+        .classList.add('active');
+
+    renderWardStreets();
+
+    window.scrollTo(0,0);
+}
+
+function addWardStreet() {
+
+    const street = prompt("Street Name:");
+
+    if (!street) return;
+
+    // Prevent duplicate streets
+
+    const exists = db[currentWard].wardStreets.find(
+        s => s.name.toLowerCase() === street.toLowerCase()
+    );
+
+    if (exists) {
+
+        alert("Street already exists.");
+
+        return;
+    }
+
+    db[currentWard].wardStreets.push({
+        name: street
+    });
+
+    save();
+
+    renderWardStreets();
+}
+
+
+
+function editWardStreet(index) {
+
+    const street = db[currentWard].wardStreets[index];
+
+    const updated = prompt(
+        "Edit Street Name:",
+        street.name
+    );
+
+    if (!updated) return;
+
+    street.name = updated;
+
+    save();
+
+    renderWardStreets();
+}
+function deleteWardStreet(index) {
+
+    if (!confirm("Delete this street?")) return;
+
+    db[currentWard].wardStreets.splice(index, 1);
+
+    save();
+
+    renderWardStreets();
+}
+
+
+function renderWardStreets() {
+
+    const list = document.getElementById('wardStreetList');
+
+    const streets = db[currentWard].wardStreets || [];
+
+    if (!streets.length) {
+
+        list.innerHTML = `
+            <div class="card">
+
+                <div style="text-align:center; color:var(--secondary);">
+
+                    No streets added
+
+                </div>
+
+            </div>
+        `;
+
+        return;
+    }
+
+    list.innerHTML = streets.map((street, i) => {
+
+        const totalVoters =
+            calculateStreetVoters(street.name);
+
+        return `
+
+            <div class="card">
+
+                <div style="
+                    display:flex;
+                    justify-content:space-between;
+                    align-items:center;
+                    gap:10px;
+                ">
+
+                    <div>
+
+                        <div style="
+                            font-size:1rem;
+                            font-weight:800;
+                        ">
+                            ${street.name}
+                        </div>
+
+                        <div style="
+                            font-size:0.8rem;
+                            color:var(--secondary);
+                            margin-top:4px;
+                        ">
+
+                            ${totalVoters} voters
+
+                        </div>
+
+                    </div>
+
+                    <div style="
+                        display:flex;
+                        gap:8px;
+                    ">
+
+                        <button
+                            class="btn btn-outline btn-sm"
+                            onclick="editWardStreet(${i})"
+                        >
+                            Edit
+                        </button>
+
+                        <button
+                            class="btn btn-danger-light btn-sm"
+                            onclick="deleteWardStreet(${i})"
+                        >
+                            Delete
+                        </button>
+
+                    </div>
+
+                </div>
+
+            </div>
+
+        `;
+
+    }).join('');
+}
+
+
+    function exportData() {
+        const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(db));
+        const downloadAnchorNode = document.createElement('a');
+        downloadAnchorNode.setAttribute("href", dataStr);
+        downloadAnchorNode.setAttribute("download", "ejigbo_backup_" + new Date().toISOString().slice(0,10) + ".json");
+        document.body.appendChild(downloadAnchorNode);
+        downloadAnchorNode.click();
+        downloadAnchorNode.remove();
+    }
+
+    function importData() {
+        const json = prompt("Paste your backup JSON text here:");
+        if (json) {
+            try {
+                const parsed = JSON.parse(json);
+                if (confirm("This will overwrite current data. Continue?")) {
+                    db = parsed;
+                    save();
+                    alert("Data imported successfully!");
+                }
+            } catch(e) { alert("Invalid data format."); }
+        }
+    }
+
+    function render() {
+        const ward = db[currentWard];
+        
+        // Units
+        const uList = document.getElementById('unitList');
+        uList.innerHTML = ward.units.map((u, i) => {
+            const total = u.streets.reduce((s, st) => s + st.voters, 0);
+            const strength = total >= 300 ? 'Strong' : (total >= 150 ? 'Moderate' : 'Weak');
+            return `
+                <div class="card">
+                    <div class="card-header">
+                        <div>
+                            <div style="font-size:0.7rem; color:var(--secondary); font-weight:bold;">${u.code || 'NO CODE'} | UNIT ${u.num || '?'}</div>
+                            <div style="font-size:1.1rem; font-weight:800; margin-top:2px;">${u.name}</div>
+                        </div>
+                        <span class="badge strength-${strength}">${strength}</span>
+                    </div>
+                    
+                    <div style="display:flex; align-items:center; gap:8px; margin-bottom:12px; font-size:0.85rem;">
+                        <div style="width:30px; height:30px; background:#f1f5f9; border-radius:50%; display:flex; align-items:center; justify-content:center;">👤</div>
+                        <div><strong>${u.leader || 'No Leader'}</strong><br><span style="color:var(--secondary)">${u.phone || 'No Phone'}</span></div>
+                    </div>
+
+                    <div style="background:#f8fafc; border-radius:12px; padding:12px; margin-bottom:12px;">
+                        ${u.streets.length ? u.streets.map(s => `
+                            <div class="street-item">
+                                <span>${s.street}</span>
+                                <span style="font-weight:bold;">${s.voters}</span>
+                            </div>
+                        `).join('') : '<div style="text-align:center; font-size:0.8rem; color:var(--secondary)">No streets added</div>'}
+                        <div style="display:flex; justify-content:space-between; margin-top:10px; padding-top:10px; border-top:2px solid #e2e8f0; font-weight:800; color:var(--primary);">
+                            <span>TOTAL VOTERS</span>
+                            <span>${total}</span>
+                        </div>
+                    </div>
+
+                    <div style="display:grid; grid-template-columns: 1fr 1fr 1fr; gap:8px;">
+                        <button class="btn btn-outline btn-sm" onclick="addStreet(${i})">Add Street</button>
+                        <button class="btn btn-outline btn-sm" onclick="showUnitModal(${i})">Edit</button>
+                        <button class="btn btn-danger-light btn-sm" onclick="deleteUnit(${i})">Delete</button>
+                    </div>
+                </div>
+            `;
+        }).join('');
+
+        // Excos
+        const eList = document.getElementById('excoList');
+        eList.innerHTML = `<h3 style="margin: 0 0 15px 0;">${currentWard} Excos</h3>` + ward.excos.map((e, i) => `
+            <div class="exco-row" onclick="editExco(${i})">
+                <div class="exco-pos-icon">${e.pos.substring(0,1)}</div>
+                <div class="exco-info">
+                    <div class="exco-role">${e.pos}</div>
+                    <div class="exco-name">${e.name || '---'}</div>
+                    <div style="font-size:0.8rem; color:var(--secondary)">${e.phone || 'No phone'}</div>
+                </div>
+                <div style="color:#cbd5e1">
+                    <svg style="width:20px;height:20px" fill="currentColor" viewBox="0 0 20 20"><path d="M13.586 3.586a2 2 0 112.828 2.828l-.793.793-2.828-2.828.793-.793zM11.379 5.793L3 14.172V17h2.828l8.38-8.379-2.83-2.828z"></path></svg>
+                </div>
+            </div>
+        `).join('');
+
+        // Stats
+        const totalU = ward.units.length;
+        const totalV = ward.units.reduce((s, u) => s + u.streets.reduce((ss, st) => ss + st.voters, 0), 0);
+        const totalS = ward.units.reduce((s, u) => s + u.streets.length, 0);
+        const sCounts = { Strong: 0, Moderate: 0, Weak: 0 };
+        ward.units.forEach(u => {
+            const v = u.streets.reduce((sum, st) => sum + st.voters, 0);
+            if (v >= 300) sCounts.Strong++;
+            else if (v >= 150) sCounts.Moderate++;
+            else sCounts.Weak++;
+        });
+
+        document.getElementById('statsGrid').innerHTML = `
+
+    <div class="stat-card" style="grid-column: span 2">
+        ...
+    </div>
+
+    <div class="stat-card">
+        ...
+    </div>
+
+    ...
+
+    <div class="card"
+         style="grid-column: span 2; cursor:pointer;"
+         onclick="openWardStreets()">
+
+        <div style="
+            display:flex;
+            justify-content:space-between;
+            align-items:center;
+            margin-bottom:10px;
+        ">
+
+            <strong>Ward Streets</strong>
+
+            <span style="
+                font-size:0.8rem;
+                color:var(--primary);
+                font-weight:bold;
+            ">
+                OPEN
+            </span>
+
+        </div>
+
+        <div style="
+            font-size:2rem;
+            font-weight:900;
+            color:var(--primary);
+        ">
+
+            ${(ward.wardStreets || []).length}
+
+        </div>
+
+        <div style="
+            font-size:0.8rem;
+            color:var(--secondary);
+        ">
+            Total Streets Added
+        </div>
+
+    </div>
+
+`;
+    }
+
+    initDB();
+    render();
+</script>
+</body>
+</html>
